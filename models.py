@@ -1,8 +1,19 @@
-from sqlalchemy import create_engine, Column, Integer, String, Float, Boolean, Text
+from sqlalchemy import Column, Integer, String, Float, Boolean, Text, ForeignKey
 from sqlalchemy.ext.declarative import declarative_base
-from sqlalchemy.orm import sessionmaker
+from sqlalchemy.orm import relationship
 
 Base = declarative_base()
+
+class User(Base):
+    __tablename__ = 'users'
+    
+    id = Column(Integer, primary_key=True)
+    telegram_id = Column(Integer, unique=True, nullable=False)
+    first_name = Column(String(100))
+    username = Column(String(100))
+    
+    # Связь с бронированиями
+    bookings = relationship("HotelRoom", back_populates="user")
 
 class HotelRoom(Base):
     __tablename__ = 'hotel_rooms'
@@ -16,11 +27,9 @@ class HotelRoom(Base):
     description = Column(Text)
     amenities = Column(Text)
     
+    # Добавляем связь с пользователем
+    user_id = Column(Integer, ForeignKey('users.id'), nullable=True)
+    user = relationship("User", back_populates="bookings")
+    
     def __repr__(self):
         return f"Room {self.room_number} ({self.room_type})"
-
-# Уберите эти строки, если они есть:
-# engine = create_engine('sqlite:///hotels.db')
-# Base.metadata.create_all(engine)
-# Session = sessionmaker(bind=engine)
-# session = Session()

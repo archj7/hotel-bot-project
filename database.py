@@ -1,6 +1,6 @@
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
-from models import Base, HotelRoom
+from models import Base, HotelRoom, User
 from config import DATABASE_URL
 
 class DatabaseManager:
@@ -10,6 +10,51 @@ class DatabaseManager:
         Session = sessionmaker(bind=self.engine)
         self.session = Session()
     
+    def get_or_create_user(self, telegram_id, first_name, username):
+        """Получить или создать пользователя"""
+        user = self.session.query(User).filter(User.telegram_id == telegram_id).first()
+        if not user:
+            user = User(
+                telegram_id=telegram_id,
+                first_name=first_name,
+                username=username
+            )
+            self.session.add(user)
+            self.session.commit()
+        return user
+    
+    def book_room(self, room_number, user_id):
+        """Бронирование номера с привязкой к пользователю"""
+        room = self.get_room_by_number(room_number)
+        if room and room.is_available:
+            room.is_available = False
+            room.user_id = user_id
+            self.session.commit()
+            return True
+        return False
+    
+    def cancel_booking(self, room_number, user_id):
+        """Отмена брони только если пользователь совпадает"""
+        room = self.get_room_by_number(room_number)
+        if room and not room.is_available and room.user_id == user_id:
+            room.is_available = True
+            room.user_id = None
+            self.session.commit()
+            return True
+        return False
+    
+    def get_user_bookings(self, user_id):
+        """Получить бронирования конкретного пользователя"""
+        return self.session.query(HotelRoom).filter(
+            HotelRoom.user_id == user_id,
+            HotelRoom.is_available == False
+        ).all()
+    
+    def get_booked_rooms(self):
+        """Получить все забронированные номера"""
+        return self.session.query(HotelRoom).filter(HotelRoom.is_available == False).all()
+    
+    # Остальные методы остаются без изменений
     def get_available_rooms(self):
         return self.session.query(HotelRoom).filter(HotelRoom.is_available == True).all()
     
@@ -23,14 +68,6 @@ class DatabaseManager:
         return self.session.query(HotelRoom).filter(
             HotelRoom.room_number == room_number
         ).first()
-    
-    def book_room(self, room_number):
-        room = self.get_room_by_number(room_number)
-        if room and room.is_available:
-            room.is_available = False
-            self.session.commit()
-            return True
-        return False
     
     def add_sample_data(self):
         """Добавление тестовых данных"""

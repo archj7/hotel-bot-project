@@ -8,10 +8,21 @@ def get_main_keyboard():
     ]
     return ReplyKeyboardMarkup(keyboard, resize_keyboard=True)
 
+def get_admin_keyboard():
+    """Клавиатура администратора"""
+    keyboard = [
+        ['👑 Админ панель'],
+        ['📋 Все брони', '🚫 Отменить любую бронь'],
+        ['👥 Все пользователи', '📊 Полная статистика'],
+        ['↩️ В главное меню']
+    ]
+    return ReplyKeyboardMarkup(keyboard, resize_keyboard=True)
+
 def get_room_types_keyboard():
     keyboard = [
         ['Standard', 'Luxury'],
-        ['Suite', 'All Types'],
+        ['Suite', 'Economy', 'Family'],
+        ['Business', 'All Types'],
         ['↩️ Назад']
     ]
     return ReplyKeyboardMarkup(keyboard, resize_keyboard=True)
@@ -34,4 +45,16 @@ def create_cancel_keyboard(rooms):
             callback_data=f"cancel_{room.room_number}"
         )])
     keyboard.append([InlineKeyboardButton("↩️ Назад", callback_data="cancel_back")])
+    return InlineKeyboardMarkup(keyboard)
+
+def create_admin_bookings_keyboard(bookings):
+    """Клавиатура со всеми бронями для админа"""
+    keyboard = []
+    for booking in bookings:
+        if booking.status == 'active':
+            keyboard.append([InlineKeyboardButton(
+                f"Бронь #{booking.id}: {booking.user.first_name} - Номер {booking.room.room_number}",
+                callback_data=f"admin_cancel_{booking.id}"
+            )])
+    keyboard.append([InlineKeyboardButton("↩️ Назад", callback_data="admin_back")])
     return InlineKeyboardMarkup(keyboard)
